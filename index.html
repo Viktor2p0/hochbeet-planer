@@ -333,6 +333,26 @@
             .bed-card { box-shadow: none; }
             .edit-banner { display: none !important; }
         }
+
+        @media (max-width: 700px) {
+            .app { flex-direction: column; height: auto; }
+            .sidebar {
+                width: 100%;
+                max-height: 44vh;
+                border-right: none;
+                border-bottom: 2px solid #cce0cc;
+                flex-shrink: 0;
+            }
+            .main {
+                min-height: 52vh;
+                padding: 10px;
+                align-items: flex-start;
+                justify-content: flex-start;
+            }
+            .print-btn { display: none; }
+            .bed-card { padding: 12px 10px; }
+            .cell.planted .cell-del { display: flex; }
+        }
     </style>
 </head>
 <body>
@@ -638,6 +658,7 @@ function loadState() {
             const cWid  = (widCm / rows).toFixed(0);
 
             renderBed(len, wid, unit, lenCm, widCm, cLen, cWid);
+            setupTouchEvents();
             updateStats();
             updateLegend();
             if (s.savedAt) {
@@ -741,6 +762,7 @@ function buildBed() {
     if (editingShape) toggleShapeEdit();
 
     renderBed(len, wid, unit, lenCm, widCm, cLen, cWid);
+    setupTouchEvents();
     updateStats();
     saveState();
 }
@@ -828,6 +850,42 @@ function renderBed(len, wid, unit, lenCm, widCm, cLen, cWid) {
         </div>`;
 
     window._bedMeta = { cLen, cWid, cW, cH };
+}
+
+// ─── Touch support ───────────────────────────────────────────────────────────
+function setupTouchEvents() {
+    const bedGrid = document.getElementById('bedGrid');
+    if (!bedGrid) return;
+
+    function cellFromPoint(x, y) {
+        const el = document.elementFromPoint(x, y);
+        if (!el || el.closest('.cell-del')) return null;
+        const cellEl = el.closest('[id^="c"]');
+        if (!cellEl) return null;
+        const m = cellEl.id.match(/^c(\d+)_(\d+)$/);
+        return m ? { r: +m[1], c: +m[2] } : null;
+    }
+
+    bedGrid.addEventListener('touchstart', function(e) {
+        const touch = e.touches[0];
+        const cell = cellFromPoint(touch.clientX, touch.clientY);
+        if (!cell) return;
+        startPaint({ preventDefault: () => {} }, cell.r, cell.c);
+    }, { passive: true });
+
+    bedGrid.addEventListener('touchmove', function(e) {
+        if (!isPainting) return;
+        e.preventDefault();
+        const touch = e.touches[0];
+        const cell = cellFromPoint(touch.clientX, touch.clientY);
+        if (!cell) return;
+        continuePaint(cell.r, cell.c);
+    }, { passive: false });
+
+    bedGrid.addEventListener('touchend', function() {
+        isPainting = false;
+        paintToggle = null;
+    });
 }
 
 // ─── Cell HTML ────────────────────────────────────────────────────────────────

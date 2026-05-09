@@ -1,4 +1,4 @@
-const CACHE = 'hochbeet-v2';
+const CACHE = 'hochbeet-v3';
 const FILES = [
     './index.html',
     './manifest.json',
