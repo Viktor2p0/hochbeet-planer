@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hochbeet Planer</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2d5a1b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Hochbeet">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #eef5ee;
+            color: #2d4a2d;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #2d5a1b, #3a7022);
+            color: white;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+        }
+        header h1 { font-size: 1.4rem; font-weight: 700; }
+        header span { font-size: 1.6rem; }
+        #installBtn:hover { background: rgba(255,255,255,0.28) !important; }
+
+        .app { display: flex; height: calc(100vh - 52px); }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 275px;
+            background: white;
+            border-right: 1px solid #cce0cc;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .sidebar-scroll { overflow-y: auto; padding: 16px; flex: 1; }
+
+        .section-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: #5a8a5a;
+            margin: 18px 0 10px;
+        }
+        .section-title:first-child { margin-top: 0; }
+
+        .form-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: flex-end; }
+        .form-group { flex: 1; }
+        .form-group label { display: block; font-size: 0.8rem; color: #4a6a4a; margin-bottom: 4px; }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1.5px solid #b8d4b8;
+            border-radius: 7px;
+            font-size: 0.88rem;
+            color: #2d4a2d;
+            background: #f8fcf8;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: #3a7022;
+            box-shadow: 0 0 0 3px rgba(58,112,34,0.12);
+            background: white;
+        }
+        select { cursor: pointer; }
+
+        .btn {
+            display: block; width: 100%; padding: 9px 12px;
+            border: none; border-radius: 8px;
+            font-size: 0.88rem; font-weight: 600;
+            cursor: pointer; transition: all 0.18s;
+            margin-bottom: 7px;
+        }
+        .btn-primary { background: #2d5a1b; color: white; }
+        .btn-primary:hover { background: #3a7022; transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,0.15); }
+        .btn-secondary { background: #eaf4ea; color: #2d5a1b; border: 1.5px solid #b8d4b8; }
+        .btn-secondary:hover { background: #d8ecd8; }
+        .btn-edit { background: #fff4e0; color: #a05000; border: 1.5px solid #f0c060; }
+        .btn-edit:hover { background: #ffe8b0; }
+        .btn-edit.active { background: #f39c12; color: white; border-color: #e08e0b; }
+        .btn-edit.active:hover { background: #e08e0b; }
+
+        /* U-Form options */
+        .u-options {
+            background: #f4f9f4;
+            border: 1.5px solid #b8d4b8;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .u-options .form-row { margin-bottom: 8px; }
+        .u-options .form-row:last-child { margin-bottom: 0; }
+
+        /* Shape preview */
+        .shape-preview {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .shape-btn {
+            flex: 1;
+            padding: 8px 4px;
+            border: 1.5px solid #b8d4b8;
+            border-radius: 8px;
+            background: #f8fcf8;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.72rem;
+            color: #4a6a4a;
+            font-weight: 600;
+            transition: all 0.15s;
+        }
+        .shape-btn:hover { background: #eaf4ea; border-color: #3a7022; }
+        .shape-btn.active { background: #e0f0e0; border-color: #2d5a1b; color: #2d5a1b; box-shadow: 0 0 0 2px rgba(45,90,27,0.1); }
+        .shape-btn svg { display: block; margin: 0 auto 4px; }
+
+        /* Info box */
+        .info-box {
+            background: #fffbe6;
+            border: 1.5px solid #f0d060;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.76rem;
+            color: #7a6010;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+        .info-box.blue { background: #e8f4fd; border-color: #90c8ee; color: #1a4a7a; }
+
+        /* Plant list */
+        .plant-search-wrap { position: relative; margin-bottom: 8px; }
+        .plant-search-wrap svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: #8aaa8a; pointer-events: none; }
+        .plant-search {
+            width: 100%; padding: 7px 10px 7px 30px;
+            border: 1.5px solid #b8d4b8; border-radius: 7px;
+            font-size: 0.85rem; background: #f8fcf8;
+        }
+        .plant-search:focus { outline: none; border-color: #3a7022; box-shadow: 0 0 0 3px rgba(58,112,34,0.12); }
+
+        .plant-list { display: flex; flex-direction: column; gap: 3px; }
+        .plant-item {
+            display: flex; align-items: center; gap: 9px;
+            padding: 7px 9px; border-radius: 7px;
+            cursor: pointer; transition: all 0.15s;
+            border: 1.5px solid transparent;
+            user-select: none;
+        }
+        .plant-item:hover { background: #f0f8f0; }
+        .plant-item.active { background: #e0f0e0; border-color: #2d5a1b; box-shadow: 0 0 0 2px rgba(45,90,27,0.1); }
+        .plant-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+        .plant-emoji { font-size: 1.05rem; }
+        .plant-name { font-size: 0.83rem; font-weight: 500; flex: 1; }
+        .no-results { font-size: 0.82rem; color: #8aaa8a; text-align: center; padding: 12px 0; }
+
+        /* Stats */
+        .stats-row { display: flex; gap: 8px; margin-top: 4px; }
+        .stat-box { flex: 1; background: #f0f8f0; border-radius: 8px; padding: 10px 6px; text-align: center; }
+        .stat-val { font-size: 1.3rem; font-weight: 800; color: #2d5a1b; }
+        .stat-lbl { font-size: 0.68rem; color: #7a9a7a; }
+
+        .print-btn { margin: 8px 16px 14px; flex-shrink: 0; }
+
+        /* ===== MAIN AREA ===== */
+        .main {
+            flex: 1; overflow: auto;
+            display: flex; align-items: center; justify-content: center;
+            padding: 28px;
+            transition: background 0.3s;
+        }
+        .main.shape-mode { background: #f0ead8; }
+
+        .placeholder { text-align: center; color: #8aaa8a; pointer-events: none; }
+        .placeholder .icon { font-size: 5rem; margin-bottom: 16px; }
+        .placeholder p { font-size: 0.95rem; line-height: 1.6; }
+        .placeholder strong { color: #3a7022; }
+
+        .bed-card {
+            background: white; border-radius: 18px;
+            padding: 28px 32px;
+            box-shadow: 0 4px 32px rgba(0,0,0,0.08);
+            max-width: 100%;
+        }
+
+        .bed-header {
+            text-align: center; font-size: 0.95rem;
+            color: #5a8a5a; margin-bottom: 16px; font-weight: 600;
+        }
+
+        /* Shape edit mode banner */
+        .edit-banner {
+            display: none;
+            background: #f39c12; color: white;
+            border-radius: 8px; padding: 7px 14px;
+            font-size: 0.8rem; font-weight: 600;
+            text-align: center; margin-bottom: 14px;
+        }
+        .edit-banner.show { display: block; }
+
+        .bed-layout { display: flex; gap: 12px; align-items: center; }
+        .dim-label-side {
+            writing-mode: vertical-rl; transform: rotate(180deg);
+            font-size: 0.72rem; color: #8aaa8a; text-align: center; flex-shrink: 0;
+        }
+        .bed-inner { display: flex; flex-direction: column; gap: 6px; }
+
+        .bed-grid {
+            display: grid;
+            border: 4px solid #6b3d1a;
+            border-radius: 10px;
+            background: #6b3d1a;
+            gap: 4px; padding: 4px;
+        }
+        /* In shape edit mode: crosshair cursor on all cells */
+        .bed-grid.shape-edit .cell,
+        .bed-grid.shape-edit .cell-void { cursor: crosshair !important; }
+        .bed-grid.shape-edit .cell:hover,
+        .bed-grid.shape-edit .cell-void:hover {
+            outline: 2px dashed rgba(255, 180, 0, 0.9) !important;
+            outline-offset: -2px;
+        }
+
+        /* Active (plantable) cell */
+        .cell {
+            border-radius: 6px; cursor: pointer;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 6px 4px;
+            transition: transform 0.15s, filter 0.15s, box-shadow 0.15s;
+            position: relative; user-select: none;
+            background: #7a4a25; border: 2px dashed #9b6535;
+            overflow: hidden;
+        }
+        .cell:hover { transform: scale(1.04); filter: brightness(1.08); box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 2; }
+        .cell.planted { background: var(--bg); border: 2px solid var(--color); }
+
+        /* Void (inactive) cell — looks like wooden plank */
+        .cell-void {
+            border-radius: 6px;
+            background: repeating-linear-gradient(
+                -55deg,
+                #3e1e08 0px, #3e1e08 4px,
+                #4e2810 4px, #4e2810 10px
+            );
+            border: 2px solid #3a1a06;
+            cursor: default;
+            position: relative;
+            overflow: hidden;
+        }
+        .cell-void::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: rgba(0,0,0,0.15);
+        }
+        .cell-void:hover { transform: none !important; filter: none !important; box-shadow: none !important; }
+
+        .cell-emoji { font-size: 1.6rem; line-height: 1; }
+        .cell-name { font-size: 0.7rem; font-weight: 700; margin-top: 4px; text-align: center; line-height: 1.2; }
+        .cell-size { font-size: 0.6rem; margin-top: 2px; text-align: center; }
+        .cell-empty-icon { font-size: 1.4rem; opacity: 0.25; }
+        .cell-size-empty { font-size: 0.6rem; color: rgba(255,255,255,0.4); margin-top: 3px; }
+
+        .cell-del {
+            position: absolute; top: 3px; right: 3px;
+            width: 17px; height: 17px;
+            background: rgba(0,0,0,0.35); border-radius: 50%;
+            display: none; align-items: center; justify-content: center;
+            color: white; font-size: 0.65rem; z-index: 3; cursor: pointer;
+        }
+        .cell:hover .cell-del { display: flex; }
+
+        .dim-label-bottom { font-size: 0.72rem; color: #8aaa8a; text-align: center; margin-top: 6px; }
+
+        .legend { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-top: 18px; }
+        .legend-pill {
+            display: flex; align-items: center; gap: 6px;
+            padding: 4px 12px; border-radius: 20px;
+            font-size: 0.77rem; font-weight: 500; border: 1.5px solid;
+        }
+
+        .hint-bar {
+            background: #fffbe6; border: 1.5px solid #f0d060;
+            border-radius: 8px; padding: 8px 12px;
+            font-size: 0.78rem; color: #7a6010;
+            margin-bottom: 12px; display: none;
+        }
+        .hint-bar.show { display: block; }
+
+        /* Save toast — lives directly in <body> to avoid flex/overflow clipping */
+        #saveToast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #2d5a1b;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+            opacity: 0;
+            transform: translateY(12px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            pointer-events: none;
+            z-index: 9999;
+        }
+        #saveToast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media print {
+            .sidebar, header { display: none; }
+            .app { height: auto; }
+            .main { padding: 20px; }
+            .bed-card { box-shadow: none; }
+            .edit-banner { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <span>🌱</span>
+    <h1>Hochbeet Planer</h1>
+    <button id="installBtn" onclick="installApp()" title="Als App installieren" style="
+        display:none; margin-left:auto; align-items:center; gap:7px;
+        background:rgba(255,255,255,0.18); border:1.5px solid rgba(255,255,255,0.4);
+        color:white; padding:7px 14px; border-radius:8px; cursor:pointer;
+        font-size:0.82rem; font-weight:600; transition:background 0.2s;">
+        ⬇ Als App installieren
+    </button>
+</header>
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sidebar-scroll">
+
+            <div class="section-title">Maße des Hochbeets</div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Länge</label>
+                    <input type="number" id="bedLen" value="200" min="10" max="5000">
+                </div>
+                <div class="form-group" style="max-width:70px">
+                    <label>Einheit</label>
+                    <select id="bedUnit">
+                        <option value="cm">cm</option>
+                        <option value="m">m</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Breite</label>
+                    <input type="number" id="bedWid" value="80" min="10" max="5000">
+                </div>
+            </div>
+
+            <div class="section-title">Aufteilung</div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Spalten</label>
+                    <input type="number" id="gCols" value="4" min="1" max="30">
+                </div>
+                <div class="form-group">
+                    <label>Reihen</label>
+                    <input type="number" id="gRows" value="2" min="1" max="30">
+                </div>
+            </div>
+
+            <div class="section-title">Beetform</div>
+
+            <div class="shape-preview">
+                <div class="shape-btn active" id="shapeRect" onclick="setShape('rect')" title="Rechteckiges Beet">
+                    <svg width="28" height="20" viewBox="0 0 28 20">
+                        <rect x="2" y="2" width="24" height="16" rx="2" fill="#2d5a1b"/>
+                    </svg>
+                    Rechteck
+                </div>
+                <div class="shape-btn" id="shapeU" onclick="setShape('u')" title="U-förmiges Beet">
+                    <svg width="28" height="20" viewBox="0 0 28 20">
+                        <path d="M2 2 h8 v12 h8 v-12 h8 v16 h-24 z" fill="#2d5a1b"/>
+                    </svg>
+                    U-Form
+                </div>
+                <div class="shape-btn" id="shapeCustom" onclick="setShape('custom')" title="Freie Form">
+                    <svg width="28" height="20" viewBox="0 0 28 20">
+                        <rect x="2" y="2" width="24" height="16" rx="2" fill="none" stroke="#2d5a1b" stroke-width="2" stroke-dasharray="3,2"/>
+                        <text x="14" y="14" text-anchor="middle" fill="#2d5a1b" font-size="9" font-weight="bold">✏</text>
+                    </svg>
+                    Frei
+                </div>
+            </div>
+
+            <!-- U-Form Options -->
+            <div class="u-options" id="uOptions" style="display:none">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Öffnungsrichtung</label>
+                        <select id="uDir">
+                            <option value="top">Oben</option>
+                            <option value="bottom">Unten</option>
+                            <option value="left">Links</option>
+                            <option value="right">Rechts</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Öffnungsbreite (cm)</label>
+                        <input type="number" id="uWidth" value="100" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Öffnungstiefe (cm)</label>
+                        <input type="number" id="uDepth" value="40" min="1">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Custom shape hint -->
+            <div class="info-box" id="customHint" style="display:none">
+                ✏ Klicke „Form bearbeiten" und dann auf Felder, um sie ein- oder auszuschalten.
+            </div>
+
+            <button class="btn btn-primary" onclick="buildBed()">🌿 Hochbeet erstellen</button>
+            <button id="shapeEditBtn" class="btn btn-edit" onclick="toggleShapeEdit()">✏ Form bearbeiten</button>
+            <button class="btn btn-secondary" onclick="clearAll()">Bepflanzung zurücksetzen</button>
+
+            <div class="section-title">Pflanze auswählen</div>
+
+            <div id="hintBar" class="hint-bar">
+                Wähle zuerst eine Pflanze aus, dann klicke auf ein Feld.
+            </div>
+
+            <div class="plant-search-wrap">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <input type="text" class="plant-search" placeholder="Pflanze suchen…" oninput="filterPlants(this.value)">
+            </div>
+
+            <div class="plant-list" id="plantList"></div>
+
+            <div class="section-title">Statistik</div>
+            <div class="stats-row">
+                <div class="stat-box">
+                    <div class="stat-val" id="sTot">–</div>
+                    <div class="stat-lbl">Felder</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="sFill">–</div>
+                    <div class="stat-lbl">Bepflanzt</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="sFree">–</div>
+                    <div class="stat-lbl">Frei</div>
+                </div>
+            </div>
+
+            <div id="savedInfo" style="display:none; margin-top:12px; background:#f0f8f0; border-radius:8px; padding:8px 10px; font-size:0.75rem; color:#5a8a5a;">
+                💾 Gespeichert um <strong id="savedTime">–</strong>
+            </div>
+
+            <div style="margin-top:8px; text-align:center;">
+                <button onclick="resetSave()" style="
+                    background:none; border:none; cursor:pointer;
+                    font-size:0.73rem; color:#b0c8b0; text-decoration:underline;
+                    padding:2px 0;">
+                    Gespeicherte Daten löschen
+                </button>
+            </div>
+
+        </div>
+
+        <div class="print-btn">
+            <button class="btn btn-secondary" onclick="window.print()" style="margin-bottom:0">🖨 Drucken / Exportieren</button>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main" id="main">
+        <div class="placeholder">
+            <div class="icon">🥦</div>
+            <p>Gib die Maße deines Hochbeets ein<br>und klicke auf <strong>„Hochbeet erstellen"</strong></p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// ─── Plant Database ──────────────────────────────────────────────────────────
+const PLANTS = [
+    { id:'tomate',       name:'Tomate',       emoji:'🍅', color:'#c0392b', bg:'#fde8e6' },
+    { id:'gurke',        name:'Gurke',        emoji:'🥒', color:'#27ae60', bg:'#d5f5e3' },
+    { id:'paprika',      name:'Paprika',      emoji:'🫑', color:'#e67e22', bg:'#fef0e3' },
+    { id:'zucchini',     name:'Zucchini',     emoji:'🟢', color:'#1e8449', bg:'#d4efdf' },
+    { id:'salat',        name:'Salat',        emoji:'🥬', color:'#58d68d', bg:'#eafaf1' },
+    { id:'feldsalat',    name:'Feldsalat',    emoji:'🌿', color:'#27ae60', bg:'#eafaf1' },
+    { id:'moehre',       name:'Möhre',        emoji:'🥕', color:'#d35400', bg:'#fef0e3' },
+    { id:'radieschen',   name:'Radieschen',   emoji:'🔴', color:'#c0392b', bg:'#fde8e6' },
+    { id:'spinat',       name:'Spinat',       emoji:'🫙', color:'#1a5276', bg:'#d6eaf8' },
+    { id:'erbsen',       name:'Erbsen',       emoji:'🫛', color:'#27ae60', bg:'#d5f5e3' },
+    { id:'bohnen',       name:'Bohnen',       emoji:'🫘', color:'#78421a', bg:'#fef5e7' },
+    { id:'kohlrabi',     name:'Kohlrabi',     emoji:'💜', color:'#8e44ad', bg:'#f4ecf7' },
+    { id:'brokkoli',     name:'Brokkoli',     emoji:'🥦', color:'#1a5276', bg:'#d6eaf8' },
+    { id:'blumenkohl',   name:'Blumenkohl',   emoji:'⚪', color:'#7f8c8d', bg:'#f2f3f4' },
+    { id:'mangold',      name:'Mangold',      emoji:'🌈', color:'#c0392b', bg:'#fde8e6' },
+    { id:'erdbeere',     name:'Erdbeere',     emoji:'🍓', color:'#c0392b', bg:'#fde8e6' },
+    { id:'kuerbis',      name:'Kürbis',       emoji:'🎃', color:'#d35400', bg:'#fef0e3' },
+    { id:'zwiebel',      name:'Zwiebel',      emoji:'🧅', color:'#b7950b', bg:'#fef9e7' },
+    { id:'knoblauch',    name:'Knoblauch',    emoji:'🧄', color:'#7f8c8d', bg:'#f2f3f4' },
+    { id:'basilikum',    name:'Basilikum',    emoji:'🌿', color:'#1e8449', bg:'#d4efdf' },
+    { id:'petersilie',   name:'Petersilie',   emoji:'🌱', color:'#27ae60', bg:'#d5f5e3' },
+    { id:'schnittlauch', name:'Schnittlauch', emoji:'🌱', color:'#1a5276', bg:'#d6eaf8' },
+    { id:'minze',        name:'Minze',        emoji:'🍃', color:'#148f77', bg:'#d1f2eb' },
+    { id:'thymian',      name:'Thymian',      emoji:'🌿', color:'#78421a', bg:'#fef5e7' },
+    { id:'rosmarin',     name:'Rosmarin',     emoji:'🌿', color:'#5d6d7e', bg:'#eaecee' },
+    { id:'lavendel',      name:'Lavendel',      emoji:'💜', color:'#7d3c98', bg:'#f4ecf7' },
+    { id:'salbei',        name:'Salbei',        emoji:'🌿', color:'#6c5a8e', bg:'#ede8f5' },
+    { id:'stangenselerie',name:'Stangenselerie',emoji:'🥬', color:'#1b7a3e', bg:'#d0f0e0' },
+    { id:'rhabarber',     name:'Rhabarber',     emoji:'🌱', color:'#a93226', bg:'#f9e0de' },
+    { id:'chikoree',      name:'Chikoree',      emoji:'🥗', color:'#2471a3', bg:'#d4e9f7' },
+];
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let activePlant  = null;
+let grid         = [];   // grid[r][c]   = plant | null
+let active       = [];   // active[r][c] = boolean (is this cell part of the bed?)
+let rows = 0, cols = 0;
+let visible      = [...PLANTS];
+let shapeType    = 'rect';   // 'rect' | 'u' | 'custom'
+let editingShape = false;
+
+// Drag-to-paint
+let isPainting   = false;
+let paintToggle  = null;  // for shape edit: true = activating, false = deactivating
+
+window.addEventListener('mouseup',    () => { isPainting = false; paintToggle = null; });
+window.addEventListener('mouseleave', () => { isPainting = false; paintToggle = null; });
+
+// ─── Persist (localStorage) ───────────────────────────────────────────────────
+let _toastTimer = null;
+function saveState() {
+    try {
+        const state = {
+            bedLen:    document.getElementById('bedLen').value,
+            bedWid:    document.getElementById('bedWid').value,
+            bedUnit:   document.getElementById('bedUnit').value,
+            gRows:     document.getElementById('gRows').value,
+            gCols:     document.getElementById('gCols').value,
+            shapeType,
+            uDir:      document.getElementById('uDir').value,
+            uWidth:    document.getElementById('uWidth').value,
+            uDepth:    document.getElementById('uDepth').value,
+            rows, cols,
+            grid:   grid.map(row => row.map(cell => cell ? cell.id : null)),
+            active,
+            savedAt: new Date().toLocaleTimeString('de-AT', {hour:'2-digit', minute:'2-digit'}),
+        };
+        localStorage.setItem('hochbeet', JSON.stringify(state));
+        const timeStr = state.savedAt;
+        const info = document.getElementById('savedInfo');
+        const savedTime = document.getElementById('savedTime');
+        if (info) info.style.display = 'block';
+        if (savedTime) savedTime.textContent = timeStr;
+        showToast('💾 Gespeichert');
+    } catch(e) {
+        showToast('⚠ Speichern fehlgeschlagen');
+    }
+}
+
+function showToast(msg) {
+    const t = document.getElementById('saveToast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem('hochbeet');
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (!s) return;
+
+        const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el && val != null) el.value = val;
+        };
+        setVal('bedLen',  s.bedLen);
+        setVal('bedWid',  s.bedWid);
+        setVal('bedUnit', s.bedUnit);
+        setVal('gRows',   s.gRows);
+        setVal('gCols',   s.gCols);
+        setVal('uDir',    s.uDir);
+        setVal('uWidth',  s.uWidth);
+        setVal('uDepth',  s.uDepth);
+
+        if (s.shapeType) setShape(s.shapeType);
+
+        if (s.rows > 0 && s.cols > 0 && Array.isArray(s.grid) && Array.isArray(s.active)) {
+            rows   = s.rows;
+            cols   = s.cols;
+            active = s.active;
+            grid   = s.grid.map(row =>
+                row.map(id => id ? (PLANTS.find(p => p.id === id) || null) : null)
+            );
+
+            const len   = parseFloat(s.bedLen) || 200;
+            const wid   = parseFloat(s.bedWid) || 80;
+            const unit  = s.bedUnit || 'cm';
+            const lenCm = unit === 'm' ? len * 100 : len;
+            const widCm = unit === 'm' ? wid * 100 : wid;
+            const cLen  = (lenCm / cols).toFixed(0);
+            const cWid  = (widCm / rows).toFixed(0);
+
+            renderBed(len, wid, unit, lenCm, widCm, cLen, cWid);
+            updateStats();
+            updateLegend();
+            if (s.savedAt) {
+                const info = document.getElementById('savedInfo');
+                const savedTime = document.getElementById('savedTime');
+                if (info) info.style.display = 'block';
+                if (savedTime) savedTime.textContent = s.savedAt;
+            }
+            showToast(s.savedAt ? `✅ Wiederhergestellt (${s.savedAt})` : '✅ Wiederhergestellt');
+        }
+    } catch(e) {
+        // Corrupt data — wipe and start fresh
+        localStorage.removeItem('hochbeet');
+    }
+}
+
+function resetSave() {
+    if (!confirm('Gespeicherte Daten wirklich löschen?')) return;
+    localStorage.removeItem('hochbeet');
+    location.reload();
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+renderPlantList();
+// Wait for browser layout so main.clientWidth/Height are correct
+requestAnimationFrame(() => requestAnimationFrame(loadState));
+
+// ─── Shape selector ───────────────────────────────────────────────────────────
+function setShape(type) {
+    shapeType = type;
+    document.getElementById('shapeRect').classList.toggle('active', type === 'rect');
+    document.getElementById('shapeU').classList.toggle('active', type === 'u');
+    document.getElementById('shapeCustom').classList.toggle('active', type === 'custom');
+    document.getElementById('uOptions').style.display   = type === 'u'      ? 'block' : 'none';
+    document.getElementById('customHint').style.display = type === 'custom' ? 'block' : 'none';
+}
+
+// ─── Shape edit mode toggle ───────────────────────────────────────────────────
+function toggleShapeEdit() {
+    editingShape = !editingShape;
+    const btn = document.getElementById('shapeEditBtn');
+    btn.classList.toggle('active', editingShape);
+    btn.textContent = editingShape ? '✏ Form bearbeiten (aktiv)' : '✏ Form bearbeiten';
+
+    const banner = document.getElementById('editBanner');
+    if (banner) banner.classList.toggle('show', editingShape);
+
+    const bedGrid = document.getElementById('bedGrid');
+    if (bedGrid) bedGrid.classList.toggle('shape-edit', editingShape);
+
+    document.getElementById('main').classList.toggle('shape-mode', editingShape);
+}
+
+// ─── Plant list ───────────────────────────────────────────────────────────────
+function renderPlantList() {
+    const el = document.getElementById('plantList');
+    if (!visible.length) {
+        el.innerHTML = '<div class="no-results">Keine Pflanze gefunden</div>';
+        return;
+    }
+    el.innerHTML = visible.map(p => `
+        <div class="plant-item${activePlant?.id === p.id ? ' active' : ''}" onclick="selectPlant('${p.id}')">
+            <span class="plant-dot" style="background:${p.color}"></span>
+            <span class="plant-emoji">${p.emoji}</span>
+            <span class="plant-name">${p.name}</span>
+        </div>
+    `).join('');
+}
+
+function filterPlants(q) {
+    visible = PLANTS.filter(p => p.name.toLowerCase().includes(q.toLowerCase()));
+    renderPlantList();
+}
+
+function selectPlant(id) {
+    const p = PLANTS.find(x => x.id === id);
+    activePlant = activePlant?.id === id ? null : p;
+    document.getElementById('hintBar').classList.remove('show');
+    renderPlantList();
+}
+
+// ─── Build bed ────────────────────────────────────────────────────────────────
+function buildBed() {
+    const len  = parseFloat(document.getElementById('bedLen').value)  || 200;
+    const wid  = parseFloat(document.getElementById('bedWid').value)  || 80;
+    const unit = document.getElementById('bedUnit').value;
+    rows = Math.max(1, Math.min(30, parseInt(document.getElementById('gRows').value) || 2));
+    cols = Math.max(1, Math.min(30, parseInt(document.getElementById('gCols').value) || 4));
+
+    const lenCm = unit === 'm' ? len * 100 : len;
+    const widCm = unit === 'm' ? wid * 100 : wid;
+    const cLen  = (lenCm / cols).toFixed(0);
+    const cWid  = (widCm / rows).toFixed(0);
+
+    grid   = Array.from({length: rows}, () => Array(cols).fill(null));
+    active = Array.from({length: rows}, () => Array(cols).fill(true));
+
+    applyShapePreset(lenCm, widCm);
+
+    // Turn off shape edit mode on rebuild
+    if (editingShape) toggleShapeEdit();
+
+    renderBed(len, wid, unit, lenCm, widCm, cLen, cWid);
+    updateStats();
+    saveState();
+}
+
+// ─── Apply shape preset ───────────────────────────────────────────────────────
+function applyShapePreset(lenCm, widCm) {
+    if (shapeType !== 'u') return;
+
+    const dir    = document.getElementById('uDir').value;
+    const iWidCm = parseFloat(document.getElementById('uWidth').value) || 100;
+    const iDepCm = parseFloat(document.getElementById('uDepth').value) || 40;
+    const cLen   = lenCm / cols;   // cm per column
+    const cWid   = widCm / rows;   // cm per row
+
+    let voidSpan, voidDepth, startA, endA, startD, endD;
+
+    if (dir === 'top' || dir === 'bottom') {
+        voidSpan  = Math.max(1, Math.min(cols - 2, Math.round(iWidCm / cLen)));
+        voidDepth = Math.max(1, Math.min(rows - 1, Math.round(iDepCm / cWid)));
+        startA    = Math.floor((cols - voidSpan) / 2);
+        endA      = startA + voidSpan;
+        startD    = dir === 'top' ? 0 : rows - voidDepth;
+        endD      = dir === 'top' ? voidDepth : rows;
+
+        for (let r = startD; r < endD; r++)
+            for (let c = startA; c < endA; c++)
+                active[r][c] = false;
+
+    } else {  // left | right
+        voidSpan  = Math.max(1, Math.min(rows - 2, Math.round(iWidCm / cWid)));
+        voidDepth = Math.max(1, Math.min(cols - 1, Math.round(iDepCm / cLen)));
+        startA    = Math.floor((rows - voidSpan) / 2);
+        endA      = startA + voidSpan;
+        startD    = dir === 'left' ? 0 : cols - voidDepth;
+        endD      = dir === 'left' ? voidDepth : cols;
+
+        for (let r = startA; r < endA; r++)
+            for (let c = startD; c < endD; c++)
+                active[r][c] = false;
+    }
+}
+
+// ─── Render bed ───────────────────────────────────────────────────────────────
+function renderBed(len, wid, unit, lenCm, widCm, cLen, cWid) {
+    const main = document.getElementById('main');
+
+    const availW = main.clientWidth  - 120;
+    const availH = main.clientHeight - 100;
+    const aspect = lenCm / widCm;
+    let gridPxW = availW, gridPxH = gridPxW / aspect;
+    if (gridPxH > availH) { gridPxH = availH; gridPxW = gridPxH * aspect; }
+
+    const cW = Math.max(52, Math.floor(gridPxW / cols));
+    const cH = Math.max(52, Math.floor(gridPxH / rows));
+    const gridStyle = `grid-template-columns:repeat(${cols},${cW}px);grid-template-rows:repeat(${rows},${cH}px)`;
+
+    // Count active cells for header
+    let activeCnt = 0;
+    for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+            if (active[r][c]) activeCnt++;
+
+    let cells = '';
+    for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+            cells += cellHTML(r, c, cLen, cWid, cW, cH);
+
+    const shapeLabel = shapeType === 'u' ? ' · U-Form' : shapeType === 'custom' ? ' · Freie Form' : '';
+
+    main.innerHTML = `
+        <div class="bed-card">
+            <div class="bed-header">
+                Hochbeet &nbsp;${len} ${unit} × ${wid} ${unit}${shapeLabel}
+                &nbsp;·&nbsp; ${activeCnt} Pflanzfelder (je ${cLen} × ${cWid} cm)
+            </div>
+            <div class="edit-banner" id="editBanner">✏ Formmodus aktiv — klicke auf Felder um sie ein-/auszuschalten</div>
+            <div class="bed-layout">
+                <div class="dim-label-side">Breite: ${wid} ${unit}</div>
+                <div class="bed-inner">
+                    <div class="bed-grid" id="bedGrid" style="${gridStyle}">${cells}</div>
+                    <div class="dim-label-bottom">Länge: ${len} ${unit}</div>
+                </div>
+            </div>
+            <div class="legend" id="legend"></div>
+        </div>`;
+
+    window._bedMeta = { cLen, cWid, cW, cH };
+}
+
+// ─── Cell HTML ────────────────────────────────────────────────────────────────
+function cellHTML(r, c, cLen, cWid, cW, cH) {
+    const w = cW ? `width:${cW}px;` : '';
+    const h = cH ? `height:${cH}px;` : '';
+    const sizeStyle = w + h;
+    const drag = `onmousedown="startPaint(event,${r},${c})" onmouseover="continuePaint(${r},${c})"`;
+
+    if (!active[r][c]) {
+        return `<div class="cell-void" id="c${r}_${c}" style="${sizeStyle}"
+            ${drag} title="Inaktives Feld — im Formmodus anklicken zum Aktivieren"></div>`;
+    }
+
+    const p = grid[r]?.[c];
+    if (p) {
+        return `<div class="cell planted" id="c${r}_${c}"
+            style="${sizeStyle}--bg:${p.bg};--color:${p.color};background:${p.bg};border-color:${p.color}"
+            ${drag}>
+            <span class="cell-emoji">${p.emoji}</span>
+            <span class="cell-name" style="color:${p.color}">${p.name}</span>
+            <span class="cell-size" style="color:${p.color}99">${cLen}×${cWid} cm</span>
+            <span class="cell-del" onmousedown="event.stopPropagation()" onclick="delCell(event,${r},${c})">✕</span>
+        </div>`;
+    }
+
+    return `<div class="cell" id="c${r}_${c}" style="${sizeStyle}" ${drag}>
+        <span class="cell-empty-icon">＋</span>
+        <span class="cell-size-empty">${cLen}×${cWid} cm</span>
+        <span class="cell-del" onmousedown="event.stopPropagation()" onclick="delCell(event,${r},${c})">✕</span>
+    </div>`;
+}
+
+// ─── Cell interaction (drag-to-paint) ────────────────────────────────────────
+function startPaint(ev, r, c) {
+    ev.preventDefault();  // prevent text selection while dragging
+    isPainting = true;
+
+    if (editingShape) {
+        // First cell determines whether we're activating or deactivating the whole stroke
+        paintToggle = !active[r][c];
+        applyPaintCell(r, c);
+        return;
+    }
+
+    if (!active[r][c]) return;
+    if (!activePlant) {
+        document.getElementById('hintBar').classList.add('show');
+        return;
+    }
+    applyPaintCell(r, c);
+}
+
+function continuePaint(r, c) {
+    if (!isPainting) return;
+    applyPaintCell(r, c);
+}
+
+function applyPaintCell(r, c) {
+    if (editingShape) {
+        // Only apply if the cell doesn't already have the target state
+        if (active[r][c] !== paintToggle) {
+            active[r][c] = paintToggle;
+            if (!paintToggle) grid[r][c] = null;
+            refreshCell(r, c);
+            updateStats();
+            updateLegend();
+            saveState();
+        }
+        return;
+    }
+
+    if (!active[r][c]) return;
+    if (!activePlant) return;
+    if (grid[r][c]?.id === activePlant.id) return;  // already set, skip redraw
+    grid[r][c] = activePlant;
+    refreshCell(r, c);
+    updateStats();
+    updateLegend();
+    saveState();
+}
+
+function delCell(ev, r, c) {
+    ev.stopPropagation();
+    grid[r][c] = null;
+    refreshCell(r, c);
+    updateStats();
+    updateLegend();
+    saveState();
+}
+
+function refreshCell(r, c) {
+    const el = document.getElementById(`c${r}_${c}`);
+    if (!el) return;
+    const { cLen, cWid, cW, cH } = window._bedMeta || {};
+    el.outerHTML = cellHTML(r, c, cLen, cWid, cW, cH);
+}
+
+function clearAll() {
+    for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+            if (active[r][c]) grid[r][c] = null;
+
+    const { cLen, cWid, cW, cH } = window._bedMeta || {};
+    const bedGrid = document.getElementById('bedGrid');
+    if (!bedGrid) return;
+
+    // Re-render all cells
+    for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++) {
+            const el = document.getElementById(`c${r}_${c}`);
+            if (el) el.outerHTML = cellHTML(r, c, cLen, cWid, cW, cH);
+        }
+
+    updateStats();
+    updateLegend();
+    saveState();
+}
+
+// ─── Stats & Legend ───────────────────────────────────────────────────────────
+function updateStats() {
+    let total = 0, filled = 0;
+    for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+            if (active[r][c]) { total++; if (grid[r][c]) filled++; }
+
+    document.getElementById('sTot').textContent  = total  || '–';
+    document.getElementById('sFill').textContent = total ? filled : '–';
+    document.getElementById('sFree').textContent = total ? (total - filled) : '–';
+}
+
+function updateLegend() {
+    const leg = document.getElementById('legend');
+    if (!leg) return;
+    const used = new Map();
+    for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++) {
+            const p = grid[r][c];
+            if (p && active[r][c]) used.set(p.id, p);
+        }
+    leg.innerHTML = [...used.values()].map(p =>
+        `<div class="legend-pill" style="border-color:${p.color};background:${p.bg};color:${p.color}">
+            ${p.emoji} ${p.name}
+        </div>`
+    ).join('');
+}
+</script>
+
+<script>
+// ─── PWA: Service Worker + Install Prompt ────────────────────────────────────
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+let _installPrompt = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    _installPrompt = e;
+    document.getElementById('installBtn').style.display = 'inline-flex';
+});
+
+window.addEventListener('appinstalled', () => {
+    document.getElementById('installBtn').style.display = 'none';
+    _installPrompt = null;
+});
+
+function installApp() {
+    if (!_installPrompt) return;
+    _installPrompt.prompt();
+    _installPrompt.userChoice.then(() => {
+        _installPrompt = null;
+        document.getElementById('installBtn').style.display = 'none';
+    });
+}
+</script>
+
+<!-- Toast lives directly in body, outside all flex/overflow containers -->
+<div id="saveToast"></div>
+</body>
+</html>

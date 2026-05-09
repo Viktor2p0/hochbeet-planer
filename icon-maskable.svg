@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full bleed background for maskable icon (safe zone = center 80%) -->
+  <rect width="512" height="512" fill="#2d5a1b"/>
+
+  <!-- Hochbeet wooden frame -->
+  <rect x="56" y="290" width="400" height="164" rx="20" fill="#6b3d1a"/>
+  <rect x="74" y="308" width="364" height="130" rx="12" fill="#4a2810"/>
+
+  <!-- Left plant -->
+  <line x1="162" y1="308" x2="162" y2="202" stroke="#4cd137" stroke-width="12" stroke-linecap="round"/>
+  <ellipse cx="136" cy="224" rx="38" ry="22" fill="#27ae60" transform="rotate(-40 136 224)"/>
+  <ellipse cx="188" cy="208" rx="38" ry="22" fill="#1e8449" transform="rotate(35 188 208)"/>
+  <ellipse cx="152" cy="196" rx="28" ry="16" fill="#58d68d" transform="rotate(-10 152 196)"/>
+
+  <!-- Center plant (tomato) -->
+  <line x1="256" y1="308" x2="256" y2="148" stroke="#4cd137" stroke-width="12" stroke-linecap="round"/>
+  <line x1="256" y1="230" x2="218" y2="200" stroke="#4cd137" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="204" cy="188" r="22" fill="#e74c3c"/>
+  <line x1="256" y1="210" x2="294" y2="185" stroke="#4cd137" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="308" cy="172" r="22" fill="#c0392b"/>
+  <circle cx="256" cy="128" r="28" fill="#e74c3c"/>
+  <path d="M246 112 Q256 100 266 112" stroke="#27ae60" stroke-width="6" fill="none" stroke-linecap="round"/>
+
+  <!-- Right plant -->
+  <line x1="352" y1="308" x2="352" y2="194" stroke="#4cd137" stroke-width="12" stroke-linecap="round"/>
+  <ellipse cx="326" cy="216" rx="36" ry="20" fill="#27ae60" transform="rotate(40 326 216)"/>
+  <ellipse cx="378" cy="200" rx="36" ry="20" fill="#1e8449" transform="rotate(-35 378 200)"/>
+  <ellipse cx="346" cy="186" rx="26" ry="15" fill="#2ecc71" transform="rotate(10 346 186)"/>
+</svg>

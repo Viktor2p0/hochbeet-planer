@@ -1,0 +1,26 @@
+{
+  "name": "Hochbeet Planer",
+  "short_name": "Hochbeet",
+  "description": "Plane und bepflanze dein Hochbeet",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#eef5ee",
+  "theme_color": "#2d5a1b",
+  "lang": "de",
+  "orientation": "any",
+  "categories": ["lifestyle", "utilities"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
